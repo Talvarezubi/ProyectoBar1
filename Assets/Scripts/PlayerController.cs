@@ -104,7 +104,8 @@ public class PlayerController : MonoBehaviour
     // ── Proximidad ───────────────────────────────────────────────────────────
     private void ScanProximity()
     {
-        Collider[] hits = Physics.OverlapSphere(transform.position, interactRadius, interactableLayer);
+        Collider[] hits = Physics.OverlapSphere(transform.position, interactRadius, interactableLayer, QueryTriggerInteraction.Collide);
+       
 
         IInteractable closest     = null;
         float         closestDist = float.MaxValue;

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c443d9f0ac228249a12c45dffc21c36, type: 3}
+  m_Name: Niebla Eterna
+  m_EditorClassIdentifier: Assembly-CSharp::DrinkData
+  drinkName: Gin Tonic
+  loreTitle: Niebla Eterna
+  description: 
+  sprite: {fileID: 0}
+  ingredients:
+  - {fileID: 11400000, guid: 67d96071d1d9ae9439dad5f0c4f03f43, type: 2}
+  - {fileID: 11400000, guid: 1753fbb9dcb0c354a9273983e1d58e07, type: 2}
+  - {fileID: 11400000, guid: 7b8ce1485302f334daef6efe19639fd1, type: 2}
+  basePrice: 10
+  tipAmount: 5
+  availableFromStart: 0

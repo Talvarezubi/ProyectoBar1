@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c443d9f0ac228249a12c45dffc21c36, type: 3}
+  m_Name: Rio Estigio
+  m_EditorClassIdentifier: Assembly-CSharp::DrinkData
+  drinkName: Blue Lagoon
+  loreTitle: Rio Estigio
+  description: 
+  sprite: {fileID: 0}
+  ingredients:
+  - {fileID: 11400000, guid: 6bdca7afa80564442afc13f9e8426d71, type: 2}
+  - {fileID: 11400000, guid: 8e18b040bf4ab5344a42bf3d79573b77, type: 2}
+  - {fileID: 11400000, guid: 7b8ce1485302f334daef6efe19639fd1, type: 2}
+  basePrice: 10
+  tipAmount: 5
+  availableFromStart: 0
