@@ -2,42 +2,83 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// Controla un cliente individual — su pedido, barra de paciencia
-/// y la interacción con el barman para recibir el trago.
+/// Controla un cliente individual — movimiento hacia su asiento,
+/// barra de paciencia e interacción con el barman.
 /// </summary>
 public class CustomerController : MonoBehaviour, IInteractable
 {
     [Header("Pedido")]
     [SerializeField] private DrinkData assignedDrink;
 
+    [Header("Movimiento")]
+    [SerializeField] private float moveSpeed     = 2f;
+    [SerializeField] private float arrivalThreshold = 0.1f; // distancia para considerar que llegó
+
     [Header("Paciencia")]
-    [SerializeField] private float maxPatience   = 30f;  // segundos antes de irse
-    [SerializeField] private bool  timerActive   = false; // actívalo cuando quieras probar
+    [SerializeField] private float maxPatience   = 30f;
 
     [Header("Eventos")]
     public UnityEvent<CustomerController> onServedCorrectly;
     public UnityEvent<CustomerController> onServedWrong;
     public UnityEvent<CustomerController> onPatientceExpired;
+    public UnityEvent<CustomerController> onArrivedAtSeat;
 
     // ── Estado ───────────────────────────────────────────────────────────────
-    private float currentPatience;
-    private bool  isServed   = false;
-    private bool  isInRange  = false;
+    private Transform seatTarget;
+    private float     currentPatience;
+    private bool      isServed      = false;
+    private bool      isMoving      = false;
+    private bool      isSeated      = false;
+    private bool      timerActive   = false;
 
     // ── Unity lifecycle ──────────────────────────────────────────────────────
     private void Start()
     {
         currentPatience = maxPatience;
-
-        if (assignedDrink != null)
-            Debug.Log($"[{gameObject.name}] Pide: {assignedDrink.loreTitle} " +
-                      $"({assignedDrink.ingredients.Count} ingredientes)");
     }
 
     private void Update()
     {
-        if (isServed || !timerActive) return;
+        if (isMoving)
+            MoveToSeat();
 
+        if (timerActive && !isServed)
+            UpdatePatience();
+    }
+
+    // ── Movimiento ───────────────────────────────────────────────────────────
+    private void MoveToSeat()
+    {
+        if (seatTarget == null)
+        {
+            isMoving = false;
+            return;
+        }
+
+        Vector3 target   = new Vector3(seatTarget.position.x, transform.position.y, transform.position.z);
+        Vector3 direction = target - transform.position;
+        float   distance  = direction.magnitude;
+
+        if (distance <= arrivalThreshold)
+        {
+            // Llegó al asiento
+            transform.position = target;
+            isMoving  = false;
+            isSeated  = true;
+            timerActive = true;
+
+            Debug.Log($"[{gameObject.name}] Llegó a su asiento — Pide: {assignedDrink?.loreTitle}");
+            onArrivedAtSeat.Invoke(this);
+        }
+        else
+        {
+            transform.position += direction.normalized * moveSpeed * Time.deltaTime;
+        }
+    }
+
+    // ── Paciencia ────────────────────────────────────────────────────────────
+    private void UpdatePatience()
+    {
         currentPatience -= Time.deltaTime;
 
         if (currentPatience <= 0f)
@@ -47,23 +88,38 @@ public class CustomerController : MonoBehaviour, IInteractable
         }
     }
 
+    private void OnPatienceExpired()
+    {
+        timerActive = false;
+        Debug.Log($"[{gameObject.name}] Se fue sin ser atendido.");
+        onPatientceExpired.Invoke(this);
+        gameObject.SetActive(false);
+    }
+
     // ── IInteractable ────────────────────────────────────────────────────────
     public void OnEnterRange()
     {
-        isInRange = true;
+        if (!isSeated) return;
+
         if (assignedDrink != null)
             MixingSystem.Instance.SetActiveDrink(assignedDrink);
-        Debug.Log($"[{gameObject.name}] Barman en rango — pulsa E para servir " +
-                  $"'{assignedDrink?.loreTitle}'");
+
+        Debug.Log($"[{gameObject.name}] Pulsa E para servir '{assignedDrink?.loreTitle}'");
     }
 
     public void OnExitRange()
     {
-        isInRange = false;
+        // no hacemos nada al salir
     }
 
     public void OnInteract(PlayerController player)
     {
+        if (!isSeated)
+        {
+            Debug.Log($"[{gameObject.name}] El cliente aún no llegó a su asiento.");
+            return;
+        }
+
         if (isServed)
         {
             Debug.Log($"[{gameObject.name}] Este cliente ya fue atendido.");
@@ -76,79 +132,58 @@ public class CustomerController : MonoBehaviour, IInteractable
             return;
         }
 
-        // Pedimos al MixingSystem que evalúe la mezcla actual
         MixingSystem.DrinkResult result = MixingSystem.Instance.TryServe();
         HandleResult(result);
     }
 
-    // ── Lógica de resultado ──────────────────────────────────────────────────
+    // ── Resultado ────────────────────────────────────────────────────────────
     private void HandleResult(MixingSystem.DrinkResult result)
     {
         switch (result)
         {
             case MixingSystem.DrinkResult.Correct:
-                isServed = true;
-                Debug.Log($"[{gameObject.name}] ✓ Trago correcto. " +
-                          $"+{assignedDrink.basePrice + assignedDrink.tipAmount} monedas");
+                isServed    = true;
+                timerActive = false;
+                Debug.Log($"[{gameObject.name}] ✓ Trago correcto — +{assignedDrink.basePrice + assignedDrink.tipAmount} monedas");
                 onServedCorrectly.Invoke(this);
                 break;
 
             case MixingSystem.DrinkResult.WrongOrder:
-                Debug.Log($"[{gameObject.name}] ✗ Ingredientes correctos pero en orden incorrecto.");
+                Debug.Log($"[{gameObject.name}] ✗ Orden incorrecto.");
+                MixingSystem.Instance.ClearIngredients();
                 onServedWrong.Invoke(this);
                 break;
 
             case MixingSystem.DrinkResult.WrongIngredient:
-                Debug.Log($"[{gameObject.name}] ✗ Ingrediente incorrecto. Limpia y vuelve a intentarlo.");
+                Debug.Log($"[{gameObject.name}] ✗ Ingrediente incorrecto.");
                 MixingSystem.Instance.ClearIngredients();
                 onServedWrong.Invoke(this);
                 break;
 
             case MixingSystem.DrinkResult.Incomplete:
                 Debug.Log($"[{gameObject.name}] ✗ Faltan ingredientes — " +
-                          $"llevas {MixingSystem.Instance.GetCurrentIngredients().Count}/" +
-                          $"{assignedDrink.ingredients.Count}");
+                          $"{MixingSystem.Instance.GetCurrentIngredients().Count}/{assignedDrink.ingredients.Count}");
                 break;
 
             case MixingSystem.DrinkResult.NoDrinkSet:
-                Debug.LogWarning("[MixingSystem] No hay pedido activo en el MixingSystem.");
+                Debug.LogWarning("[MixingSystem] No hay pedido activo.");
                 break;
         }
     }
 
-    private void OnPatienceExpired()
-    {
-        Debug.Log($"[{gameObject.name}] Se fue sin que lo atendieran.");
-        onPatientceExpired.Invoke(this);
-        gameObject.SetActive(false);
-    }
-
     // ── API pública ──────────────────────────────────────────────────────────
-    public DrinkData   GetAssignedDrink()    => assignedDrink;
-    public float       GetPatienceRatio()    => currentPatience / maxPatience; // 0-1 para la UI
-    public bool        IsServed()            => isServed;
-    public void        SetDrink(DrinkData d) => assignedDrink = d;
 
-    public void ActivateTimer() 
-    { 
-        timerActive = true; 
-        Debug.Log($"[{gameObject.name}] Timer activado — {maxPatience}s");
-    }
-
-    // ── Gizmos ───────────────────────────────────────────────────────────────
-    private void OnDrawGizmosSelected()
+    /// <summary>Asigna el asiento e inicia el movimiento — llamado por TurnManager.</summary>
+    public void AssignSeatAndMove(Transform seat)
     {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireCube(transform.position, Vector3.one * 0.8f);
+        seatTarget = seat;
+        isMoving   = true;
     }
+
+    public void SetDrink(DrinkData d)       => assignedDrink = d;
+    public void ActivateTimer()             => timerActive = true;
+    public DrinkData GetAssignedDrink()     => assignedDrink;
+    public float     GetPatienceRatio()     => currentPatience / maxPatience;
+    public bool      IsServed()             => isServed;
+    public bool      IsSeated()             => isSeated;
 }
-// Nota: añade esto al método OnEnterRange() del CustomerController
-// reemplazando el Debug.Log existente:
-//
-//   public void OnEnterRange()
-//   {
-//       isInRange = true;
-//       if (assignedDrink != null)
-//           MixingSystem.Instance.SetActiveDrink(assignedDrink);
-//       Debug.Log($"Pedido activo: {assignedDrink?.loreTitle}");
-//   }
