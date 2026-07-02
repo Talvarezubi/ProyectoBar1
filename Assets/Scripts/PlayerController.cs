@@ -2,15 +2,12 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Controla el movimiento lateral del barman en un entorno 3D con sprites (2.5D).
-/// Usa el New Input System y Rigidbody 3D bloqueando Y y Z.
-/// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
     [Header("Movimiento")]
     [SerializeField] private float moveSpeed = 5f;
+    
     [SerializeField] private float minX = -8f;
     [SerializeField] private float maxX =  8f;
 
@@ -23,18 +20,18 @@ public class PlayerController : MonoBehaviour
     public UnityEvent<IInteractable> onExitRange;
     public UnityEvent<IInteractable> onInteract;
 
-    // ── Referencias ──────────────────────────────────────────────────────────
+    
     private Rigidbody rb;
     private Animator animator;
     private IInteractable currentTarget;
 
-    // ── Input System ─────────────────────────────────────────────────────────
+    
     private PlayerInputActions inputActions;
     private float horizontalInput;
     private bool  isMoving;
     private bool  isFrozen;
 
-    // ── Unity lifecycle ──────────────────────────────────────────────────────
+    
     private void Awake()
     {
         rb       = GetComponent<Rigidbody>();
@@ -45,12 +42,12 @@ public class PlayerController : MonoBehaviour
                        | RigidbodyConstraints.FreezePositionZ
                        | RigidbodyConstraints.FreezeRotation;
 
-        // Inicializar Input Actions
         inputActions = new PlayerInputActions();
     }
 
     private void OnEnable()
     {
+        
         inputActions.Player.Enable();
         inputActions.Player.Interact.performed += OnInteractPerformed;
     }
@@ -79,13 +76,12 @@ public class PlayerController : MonoBehaviour
     // ── Input ────────────────────────────────────────────────────────────────
     private void ReadInput()
     {
-        // Leemos el Vector2 del action Move y usamos solo el eje X
         Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
         horizontalInput = input.x;
         isMoving = Mathf.Abs(horizontalInput) > 0.01f;
     }
 
-    // Callback del New Input System — se llama al presionar E o Space
+    
     private void OnInteractPerformed(InputAction.CallbackContext context)
     {
         if (isFrozen) return;
@@ -93,15 +89,17 @@ public class PlayerController : MonoBehaviour
             Interact(currentTarget);
     }
 
-    // ── Movimiento ───────────────────────────────────────────────────────────
+    
+    
     private void Move()
     {
         float targetX = rb.position.x + horizontalInput * moveSpeed * Time.fixedDeltaTime;
         targetX = Mathf.Clamp(targetX, minX, maxX);
         rb.MovePosition(new Vector3(targetX, rb.position.y, rb.position.z));
-    }
 
-    // ── Proximidad ───────────────────────────────────────────────────────────
+    }
+    
+    
     private void ScanProximity()
     {
         Collider[] hits = Physics.OverlapSphere(transform.position, interactRadius, interactableLayer, QueryTriggerInteraction.Collide);
@@ -147,7 +145,7 @@ public class PlayerController : MonoBehaviour
         onInteract.Invoke(target);
     }
 
-    // ── Animaciones ──────────────────────────────────────────────────────────
+   
     private void UpdateAnimator()
     {
         if (animator == null) return;
@@ -156,12 +154,12 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat("Direction", horizontalInput);
     }
 
-    // ── API pública ──────────────────────────────────────────────────────────
+   
     public void SetFrozen(bool frozen) => isFrozen = frozen;
     public IInteractable GetCurrentTarget() => currentTarget;
     public bool IsMoving => isMoving;
 
-    // ── Gizmos ───────────────────────────────────────────────────────────────
+    
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = currentTarget != null ? Color.green : Color.yellow;

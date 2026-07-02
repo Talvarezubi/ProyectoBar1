@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Objeto físico en la barra que representa un ingrediente.
-/// Al interactuar notifica al MixingSystem.
-/// </summary>
 public class IngredientStation : MonoBehaviour, IInteractable
 {
     [Header("Datos")]

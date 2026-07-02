@@ -27,7 +27,8 @@ public class MixingSystem : MonoBehaviour
 
     // ── Resultado posible al servir ──────────────────────────────────────────
     public enum DrinkResult
-    {
+    {   
+        CorrectAngry,
         Correct,        // ingredientes correctos en orden correcto
         WrongOrder,     // ingredientes correctos pero en orden incorrecto
         WrongIngredient,// al menos un ingrediente incorrecto

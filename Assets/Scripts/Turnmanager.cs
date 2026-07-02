@@ -3,9 +3,6 @@ using UnityEngine.Events;
 using System.Collections;
 using System.Collections.Generic;
 
-/// <summary>
-/// Controla el turno nocturno — duración, spawn de clientes y estado del turno.
-/// </summary>
 public class TurnManager : MonoBehaviour
 {
     public static TurnManager Instance { get; private set; }
@@ -68,9 +65,7 @@ public class TurnManager : MonoBehaviour
             EndTurn();
     }
 
-    // ── API pública ──────────────────────────────────────────────────────────
-
-    /// <summary>Inicia el turno nocturno.</summary>
+  
     public void StartTurn()
     {
         if (isTurnActive) return;
@@ -93,7 +88,7 @@ public class TurnManager : MonoBehaviour
         spawnCoroutine = StartCoroutine(SpawnRoutine());
     }
 
-    /// <summary>Termina el turno nocturno.</summary>
+   
     public void EndTurn()
     {
         if (!isTurnActive) return;
@@ -103,7 +98,7 @@ public class TurnManager : MonoBehaviour
         if (spawnCoroutine != null)
             StopCoroutine(spawnCoroutine);
 
-        // Desactivar clientes que quedaron sin atender
+      
         foreach (CustomerController customer in activeCustomers)
         {
             if (customer != null && !customer.IsServed())
@@ -119,7 +114,7 @@ public class TurnManager : MonoBehaviour
         currentNight++;
     }
 
-    /// <summary>Registra monedas ganadas al servir un trago.</summary>
+
     public void AddCoins(int amount)
     {
         coinsThisTurn += amount;
@@ -128,10 +123,10 @@ public class TurnManager : MonoBehaviour
         Debug.Log($"[TurnManager] +{amount} monedas | Esta noche: {coinsThisTurn} | Total: {totalCoins}");
     }
 
-    // ── Spawn ────────────────────────────────────────────────────────────────
+   
     private IEnumerator SpawnRoutine()
     {
-        // Primer cliente aparece inmediatamente
+        
         TrySpawnCustomer();
 
         while (isTurnActive)
@@ -145,7 +140,7 @@ public class TurnManager : MonoBehaviour
 
     private void TrySpawnCustomer()
     {
-        // Limpiar clientes inactivos de la lista
+        
         activeCustomers.RemoveAll(c => c == null || !c.gameObject.activeSelf);
 
         if (activeCustomers.Count >= maxCustomersAtOnce)
@@ -166,7 +161,7 @@ public class TurnManager : MonoBehaviour
             return;
         }
 
-        // Buscar asiento libre
+        
         Transform freeSeat = GetFreeSeat();
         if (freeSeat == null)
         {
@@ -174,7 +169,7 @@ public class TurnManager : MonoBehaviour
             return;
         }
 
-        // Spawnear cliente en el punto de entrada
+        
         GameObject customerGO = Instantiate(customerPrefab, spawnPoint.position, Quaternion.identity);
         CustomerController customer = customerGO.GetComponent<CustomerController>();
 
@@ -185,12 +180,12 @@ public class TurnManager : MonoBehaviour
             return;
         }
 
-        // Asignar trago aleatorio y enviar al asiento
+        
         DrinkData randomDrink = availableDrinks[Random.Range(0, availableDrinks.Count)];
         customer.SetDrink(randomDrink);
         customer.AssignSeatAndMove(freeSeat);
 
-        // Suscribirse a los eventos del cliente
+        
         customer.onServedCorrectly.AddListener(OnCustomerServed);
         customer.onPatientceExpired.AddListener(OnCustomerLeft);
 
@@ -201,7 +196,7 @@ public class TurnManager : MonoBehaviour
 
     private Transform GetFreeSeat()
     {
-        // Buscar un asiento que no tenga cliente asignado
+        
         foreach (Transform seat in seatPoints)
         {
             bool occupied = false;
@@ -218,7 +213,7 @@ public class TurnManager : MonoBehaviour
         return null;
     }
 
-    // ── Callbacks de clientes ────────────────────────────────────────────────
+
     private void OnCustomerServed(CustomerController customer)
     {
         DrinkData drink = customer.GetAssignedDrink();
@@ -227,7 +222,7 @@ public class TurnManager : MonoBehaviour
 
         activeCustomers.Remove(customer);
 
-        // Destruir el cliente después de un momento
+        
         StartCoroutine(DestroyAfterDelay(customer.gameObject, 1f));
     }
 
@@ -243,7 +238,7 @@ public class TurnManager : MonoBehaviour
         if (go != null) Destroy(go);
     }
 
-    // ── Getters ──────────────────────────────────────────────────────────────
+    
     public int   CurrentNight        => currentNight;
     public int   TotalCoins          => totalCoins;
     public int   CoinsThisTurn       => coinsThisTurn;

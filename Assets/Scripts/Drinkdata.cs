@@ -1,11 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-/// <summary>
-/// ScriptableObject que define un trago: su nombre, descripción,
-/// sprite y la lista ordenada de ingredientes necesarios para prepararlo.
-/// Créalo desde: Assets → Create → OnTheRocks → Drink Data
-/// </summary>
+
 [CreateAssetMenu(fileName = "New Drink", menuName = "OnTheRocks/Drink Data")]
 public class DrinkData : ScriptableObject
 {

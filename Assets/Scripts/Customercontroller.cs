@@ -1,10 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>
-/// Controla un cliente individual — movimiento hacia su asiento,
-/// barra de paciencia e interacción con el barman.
-/// </summary>
+
 public class CustomerController : MonoBehaviour, IInteractable
 {
     [Header("Pedido")]
@@ -16,6 +13,7 @@ public class CustomerController : MonoBehaviour, IInteractable
 
     [Header("Paciencia")]
     [SerializeField] private float maxPatience   = 30f;
+    
 
     [Header("Eventos")]
     public UnityEvent<CustomerController> onServedCorrectly;
@@ -23,7 +21,7 @@ public class CustomerController : MonoBehaviour, IInteractable
     public UnityEvent<CustomerController> onPatientceExpired;
     public UnityEvent<CustomerController> onArrivedAtSeat;
 
-    // ── Estado ───────────────────────────────────────────────────────────────
+    private bool      isAngry       = false;
     private Transform seatTarget;
     private float     currentPatience;
     private bool      isServed      = false;
@@ -31,22 +29,26 @@ public class CustomerController : MonoBehaviour, IInteractable
     private bool      isSeated      = false;
     private bool      timerActive   = false;
 
-    // ── Unity lifecycle ──────────────────────────────────────────────────────
+    
     private void Start()
     {
         currentPatience = maxPatience;
     }
 
     private void Update()
-    {
+    {   
+        AngryClient();
+
         if (isMoving)
             MoveToSeat();
 
         if (timerActive && !isServed)
             UpdatePatience();
+
+        
     }
 
-    // ── Movimiento ───────────────────────────────────────────────────────────
+    
     private void MoveToSeat()
     {
         if (seatTarget == null)
@@ -76,7 +78,7 @@ public class CustomerController : MonoBehaviour, IInteractable
         }
     }
 
-    // ── Paciencia ────────────────────────────────────────────────────────────
+    
     private void UpdatePatience()
     {
         currentPatience -= Time.deltaTime;
@@ -96,7 +98,17 @@ public class CustomerController : MonoBehaviour, IInteractable
         gameObject.SetActive(false);
     }
 
-    // ── IInteractable ────────────────────────────────────────────────────────
+    private void AngryClient()
+    {   
+        
+        if (currentPatience < 16f)
+        {
+            isAngry = true;
+        }
+
+    }
+
+    
     public void OnEnterRange()
     {
         if (!isSeated) return;
@@ -109,11 +121,16 @@ public class CustomerController : MonoBehaviour, IInteractable
 
     public void OnExitRange()
     {
-        // no hacemos nada al salir
+        // no hace nada jaja
     }
 
     public void OnInteract(PlayerController player)
-    {
+    {   
+        if (isAngry)
+        {
+             Debug.Log($"El cliente está molesto");
+        }
+
         if (!isSeated)
         {
             Debug.Log($"[{gameObject.name}] El cliente aún no llegó a su asiento.");
@@ -136,7 +153,7 @@ public class CustomerController : MonoBehaviour, IInteractable
         HandleResult(result);
     }
 
-    // ── Resultado ────────────────────────────────────────────────────────────
+    
     private void HandleResult(MixingSystem.DrinkResult result)
     {
         switch (result)
@@ -145,6 +162,14 @@ public class CustomerController : MonoBehaviour, IInteractable
                 isServed    = true;
                 timerActive = false;
                 Debug.Log($"[{gameObject.name}] ✓ Trago correcto — +{assignedDrink.basePrice + assignedDrink.tipAmount} monedas");
+                onServedCorrectly.Invoke(this);
+                break;
+
+            case MixingSystem.DrinkResult.CorrectAngry:
+                isServed    = true;
+                timerActive = false;
+                isAngry = true;
+                Debug.Log($"[{gameObject.name}] ✓ Trago correcto, pero el cliente no está contento — +{(assignedDrink.basePrice + assignedDrink.tipAmount) / 2} monedas");
                 onServedCorrectly.Invoke(this);
                 break;
 
@@ -171,9 +196,7 @@ public class CustomerController : MonoBehaviour, IInteractable
         }
     }
 
-    // ── API pública ──────────────────────────────────────────────────────────
-
-    /// <summary>Asigna el asiento e inicia el movimiento — llamado por TurnManager.</summary>
+    
     public void AssignSeatAndMove(Transform seat)
     {
         seatTarget = seat;

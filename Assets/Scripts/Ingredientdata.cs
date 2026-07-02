@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// ScriptableObject que define un ingrediente.
-/// Créalo desde: Assets → Create → OnTheRocks → Ingredient Data
-/// </summary>
 [CreateAssetMenu(fileName = "New Ingredient", menuName = "OnTheRocks/Ingredient Data")]
 public class IngredientData : ScriptableObject
 {
